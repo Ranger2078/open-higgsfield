@@ -1,18 +1,18 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { getModel, parseSettings } from "./catalog";
 import type { GenerationPlane } from "./catalog/types";
 import {
   MissingCredentialsError,
   PLATFORM_KEY_COOKIE,
-  PLATFORM_KEY_COOKIE_OPTIONS,
   decodeCredentials,
   encodeCredentials,
   envCredentials,
   parseCredentialInput,
 } from "./credentials";
+import { cookieOptions } from "./cookies";
 import { unsealKey } from "./key-envelope";
 import { createPlatformClient } from "./platform";
 import type { StatusResult } from "./platform";
@@ -32,12 +32,21 @@ import { toPlatform } from "./to-platform";
 export async function savePlatformCredentials(data: unknown) {
   const { apiKey } = parseCredentialInput(unsealKey(data));
   const jar = await cookies();
-  jar.set(PLATFORM_KEY_COOKIE, encodeCredentials(apiKey), PLATFORM_KEY_COOKIE_OPTIONS);
+  jar.set(
+    PLATFORM_KEY_COOKIE,
+    encodeCredentials(apiKey),
+    cookieOptions("platform-key", await headers()),
+  );
 }
 
 export async function clearPlatformCredentials() {
   const jar = await cookies();
-  jar.set(PLATFORM_KEY_COOKIE, "", { ...PLATFORM_KEY_COOKIE_OPTIONS, maxAge: 0 });
+  /* Cleared with the same attributes it was written with: a cookie matched on
+     name, path and domain is not overwritten by a differing SameSite. */
+  jar.set(PLATFORM_KEY_COOKIE, "", {
+    ...cookieOptions("platform-key", await headers()),
+    maxAge: 0,
+  });
 }
 
 export async function hasPlatformCredentials() {

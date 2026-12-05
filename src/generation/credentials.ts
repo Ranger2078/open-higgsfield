@@ -1,13 +1,5 @@
 export const PLATFORM_KEY_COOKIE = "api_key";
 
-export const PLATFORM_KEY_COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/",
-  maxAge: 60 * 60 * 24 * 30,
-};
-
 export class MissingCredentialsError extends Error {
   constructor() {
     super("Missing platform key");

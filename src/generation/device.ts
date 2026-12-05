@@ -1,13 +1,5 @@
 export const DEVICE_COOKIE = "ohf_device";
 
-export const DEVICE_COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/",
-  maxAge: 60 * 60 * 24 * 400,
-};
-
 const DEVICE_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 export function mintDeviceId(): string {

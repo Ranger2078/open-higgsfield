@@ -2,9 +2,9 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
+import { cookieOptions } from "@/generation/cookies";
 import {
   DEVICE_COOKIE,
-  DEVICE_COOKIE_OPTIONS,
   blobPathname,
   resolveDeviceId,
 } from "@/generation/device";
@@ -46,10 +46,13 @@ export async function POST(request: Request): Promise<NextResponse> {
         ? NextResponse.json({ ...json, pathname: body.payload.pathname })
         : NextResponse.json(json),
       device,
+      request.headers,
     );
   } catch (error) {
     console.error("[blob] upload failed", error instanceof Error ? error.message : error);
-    if (device?.minted) return withDeviceCookie(new NextResponse(null, { status: 500 }), device);
+    if (device?.minted) {
+      return withDeviceCookie(new NextResponse(null, { status: 500 }), device, request.headers);
+    }
     throw error;
   }
 }
@@ -62,8 +65,11 @@ async function readDeviceId() {
 function withDeviceCookie(
   response: NextResponse,
   device: { deviceId: string; minted: boolean } | null,
+  headers: Headers,
 ) {
-  if (device?.minted) response.cookies.set(DEVICE_COOKIE, device.deviceId, DEVICE_COOKIE_OPTIONS);
+  if (device?.minted) {
+    response.cookies.set(DEVICE_COOKIE, device.deviceId, cookieOptions("device", headers));
+  }
   return response;
 }
 
