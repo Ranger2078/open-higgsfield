@@ -10,6 +10,7 @@ import {
   PLATFORM_KEY_COOKIE_OPTIONS,
   decodeCredentials,
   encodeCredentials,
+  envCredentials,
   parseCredentialInput,
 } from "./credentials";
 import { createPlatformClient } from "./platform";
@@ -59,9 +60,12 @@ export async function getGenerationStatuses(data: unknown): Promise<StatusResult
   );
 }
 
+/** The visitor's own key wins; an environment key is the fallback, so a
+    self-hosted deployment can ship with one and still let someone paste a
+    different key in the modal. */
 async function readStoredCredentials() {
   const jar = await cookies();
-  return decodeCredentials(jar.get(PLATFORM_KEY_COOKIE)?.value);
+  return decodeCredentials(jar.get(PLATFORM_KEY_COOKIE)?.value) ?? envCredentials();
 }
 
 async function readCredentials() {

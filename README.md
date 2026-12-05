@@ -109,13 +109,22 @@ pnpm dev            # http://localhost:3000
 ```
 
 Open the studio, press **Add key**, and paste your platform key as `id:secret`.
+Create the credential in the Higgsfield Console — a consumer login does not
+issue API tokens.
 
 ### Environment
 
 ```bash
-HF_API_BASE_URL=                      # generation API origin, server only
-OPEN_HIGGSFIELD_READ_WRITE_TOKEN=     # Vercel Blob read-write token
+HF_API_BASE_URL=https://api.higgsfield.ai   # generation API origin, server only
+HF_KEY=                                     # key id:secret, server only
+# HF_API_KEY_ID= / HF_API_KEY_SECRET=       # the same pair, kept apart
+OPEN_HIGGSFIELD_READ_WRITE_TOKEN=           # Vercel Blob read-write token
 ```
+
+A key set in the environment is used when the visitor has not pasted one of
+their own; a key in the modal always wins. `HF_API_BASE_URL` is required either
+way. Copy `.env.example` to `.env.local` — the value it ships with is a
+placeholder and is ignored rather than treated as a key.
 
 ### Commands
 
