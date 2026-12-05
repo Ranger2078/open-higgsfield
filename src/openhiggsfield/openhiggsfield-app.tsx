@@ -754,12 +754,21 @@ export function OpenHiggsfieldApp() {
             problem={keyError}
             onClose={() => setKeysOpen(false)}
             onSaved={() => {
-              /* Verified, not assumed: the modal only closes on a key the
-                 platform accepted. */
+              /* Verified by the modal before it called this. */
               setKeyError(null);
-              void verifyKey();
               setKeysOpen(false);
               setError(null);
+              void verifyKey();
+            }}
+            onSavedUnverified={() => {
+              /* The key is stored and may be perfect; the platform just did
+                 not answer. Keep it, close the dialog, and say so instead of
+                 pretending the paste failed. */
+              setKeyError(null);
+              setKeysOpen(false);
+              setError(
+                "Key saved, but the platform did not answer the check. Generate will try anyway.",
+              );
             }}
             onCleared={() => {
               setKeyConfigured(false);

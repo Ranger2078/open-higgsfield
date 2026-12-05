@@ -84,6 +84,12 @@ export function createPlatformClient(options: PlatformClientOptions) {
       if (!requestId) throw new PlatformError(400, { detail: "Missing request id" });
       return mapStatus(await send("GET", `/requests/${encodeURIComponent(requestId)}/status`));
     },
+    /** What a generation would cost. Authenticated, creates nothing, and is
+        the cheapest honest answer to "does this credential work". */
+    async estimate(model: string): Promise<unknown> {
+      if (!isModelId(model)) throw new PlatformError(400, { detail: "Invalid model" });
+      return send("GET", `/estimate/${model}`);
+    },
   };
 }
 
