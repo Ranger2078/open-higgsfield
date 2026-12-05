@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { hasPlatformCredentials, submitGeneration } from "@/generation/actions";
+import { checkPlatformKey, submitGeneration } from "@/generation/actions";
 import { MissingCredentialsError } from "@/generation/credentials";
 import { MODELS, getModel } from "@/generation/catalog";
 import type { Surface } from "@/generation/catalog";
@@ -183,6 +183,7 @@ export function OpenHiggsfieldApp() {
   const [saving, setSaving] = useState<SaveProgress | null>(null);
   const [keyConfigured, setKeyConfigured] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [keyError, setKeyError] = useState<string | null>(null);
 
   const galleryRef = useRef<HTMLDivElement>(null);
   const rangeAnchor = useRef<number | null>(null);
@@ -231,12 +232,38 @@ export function OpenHiggsfieldApp() {
     if (historyLoaded) void saveHistory(history);
   }, [historyLoaded, history]);
 
-  useEffect(() => {
-    void hasPlatformCredentials().then((ready) => {
-      setKeyConfigured(ready);
-      if (!ready) setKeysOpen(true);
-    });
+  /* Held and working are different questions. A key that is present but has
+     been revoked — or was written before the cookie attributes changed — must
+     open the modal and say so, rather than leaving Generate to fail with the
+     modal that asked for a key the visitor had already given. */
+  const verifyKey = useCallback(async () => {
+    const result = await checkPlatformKey();
+    if (result.ok) {
+      setKeyConfigured(true);
+      setKeyError(null);
+      return;
+    }
+    setKeyConfigured(false);
+    if (result.reason === "missing") {
+      setKeysOpen(true);
+      setKeyError(null);
+      return;
+    }
+    if (result.reason === "rejected") {
+      setKeysOpen(true);
+      setKeyError("The platform rejected the saved key. Paste a current id:secret pair.");
+      return;
+    }
+    /* The platform did not answer. The key may be perfectly good, and a modal
+       demanding a new one would be a lie — say what happened and leave the key
+       in place. */
+    setKeyConfigured(true);
+    setError("Could not reach the platform to check your key. Generate will try anyway.");
   }, []);
+
+  useEffect(() => {
+    void verifyKey();
+  }, [verifyKey]);
 
   useEffect(() => {
     alive.current = true;
@@ -335,10 +362,22 @@ export function OpenHiggsfieldApp() {
      its own skeletons and keeps its own watch, so the composer is free the
      moment the tiles appear and any number of runs can be in flight. */
   const generate = useCallback(async () => {
+    /* Re-ask the server rather than trusting the flag: the cookie is what
+       submitGeneration reads, and it can have expired since mount. */
     if (!keyConfigured) {
-      setKeysOpen(true);
-      setError("Add your platform key to generate.");
-      return;
+      const result = await checkPlatformKey();
+      if (!result.ok) {
+        setKeyConfigured(false);
+        setKeysOpen(true);
+        setKeyError(
+          result.reason === "rejected"
+            ? "The platform rejected the saved key. Paste a current id:secret pair."
+            : null,
+        );
+        setError("Add your platform key to generate.");
+        return;
+      }
+      setKeyConfigured(true);
     }
     const plane = assemblePlane();
     if (!plane.prompt.text.trim()) return;
@@ -640,6 +679,7 @@ export function OpenHiggsfieldApp() {
             onView={switchView}
             busy={busy}
             keyConfigured={keyConfigured}
+            keyProblem={keyError}
             onKeys={openKeys}
           />
 
@@ -711,9 +751,13 @@ export function OpenHiggsfieldApp() {
         {keysOpen && (
           <KeyModal
             configured={keyConfigured}
+            problem={keyError}
             onClose={() => setKeysOpen(false)}
             onSaved={() => {
-              setKeyConfigured(true);
+              /* Verified, not assumed: the modal only closes on a key the
+                 platform accepted. */
+              setKeyError(null);
+              void verifyKey();
               setKeysOpen(false);
               setError(null);
             }}

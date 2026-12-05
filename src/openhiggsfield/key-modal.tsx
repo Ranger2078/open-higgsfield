@@ -9,11 +9,15 @@ import { CloseIcon } from "./icons";
 
 export function KeyModal({
   configured,
+  problem,
   onClose,
   onSaved,
   onCleared,
 }: {
   configured: boolean;
+  /* Why the modal is open when a key is already held — a rejected or
+     unreachable credential. Null when there is simply no key yet. */
+  problem?: string | null;
   onClose: () => void;
   onSaved: () => void;
   onCleared: () => void;
@@ -75,9 +79,10 @@ export function KeyModal({
               API key
             </div>
             <p className="ohf-keys-copy">
-              {configured
-                ? "A key is saved in this browser. Enter a new id:secret pair to replace it."
-                : "Paste your platform key as id:secret. It stays in an httpOnly cookie and is sent as Authorization: Key id:secret."}
+              {problem ??
+                (configured
+                  ? "A key is saved in this browser. Enter a new id:secret pair to replace it."
+                  : "Paste your platform key as id:secret. It stays in a cookie the page cannot read, and is sent as Authorization: Key id:secret.")}
             </p>
           </div>
           <button type="button" className="ohf-icon-btn" aria-label="Close" onClick={onClose}>

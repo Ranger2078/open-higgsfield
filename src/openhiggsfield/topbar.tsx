@@ -17,12 +17,16 @@ export function Topbar({
   onView,
   busy,
   keyConfigured,
+  keyProblem,
   onKeys,
 }: {
   view: GalleryView;
   onView: (next: GalleryView) => void;
   busy: boolean;
   keyConfigured: boolean;
+  /* Set when a key is held but the platform refused it. The lamp is the only
+     place this shows without opening the modal, so it stops being green. */
+  keyProblem?: string | null;
   onKeys: () => void;
 }) {
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -129,12 +133,15 @@ export function Topbar({
           className="ohf-key"
           data-busy={busy}
           data-ready={keyConfigured}
+          data-warn={keyProblem ? true : undefined}
           onClick={onKeys}
           aria-label={keyConfigured ? "Edit platform key" : "Add platform key"}
-          title={keyConfigured ? "Edit platform key" : "Add platform key"}
+          title={keyProblem ?? (keyConfigured ? "Edit platform key" : "Add platform key")}
         >
           <KeyIcon />
-          <span className="ohf-key-text">{keyConfigured ? "Your key" : "Add key"}</span>
+          <span className="ohf-key-text">
+            {keyProblem ? "Key rejected" : keyConfigured ? "Your key" : "Add key"}
+          </span>
           <span className="ohf-lamp" />
         </button>
       </div>

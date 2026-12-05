@@ -515,6 +515,17 @@
   background: var(--accent);
   animation: ohf-pulse 2.4s ease-in-out infinite;
 }
+/* A key the platform refused is the one state the lamp reports in the danger
+   colour: the studio cannot generate, and the fix is a new pair, not a retry. */
+.ohf-key[data-warn="true"] {
+  color: var(--danger);
+}
+.ohf-key[data-warn="true"] svg {
+  color: var(--danger);
+}
+.ohf-key[data-warn="true"] .ohf-lamp {
+  background: var(--danger);
+}
 
 /* ---------- main ---------- */
 

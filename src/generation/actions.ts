@@ -14,7 +14,7 @@ import {
 } from "./credentials";
 import { cookieOptions } from "./cookies";
 import { unsealKey } from "./key-envelope";
-import { createPlatformClient } from "./platform";
+import { PlatformError, createPlatformClient } from "./platform";
 import type { StatusResult } from "./platform";
 import { toPlatform } from "./to-platform";
 
@@ -51,6 +51,36 @@ export async function clearPlatformCredentials() {
 
 export async function hasPlatformCredentials() {
   return (await readStoredCredentials()) !== null;
+}
+
+/** Whether a key is *held* and whether it *works* are different questions, and
+    only the second one decides if Generate can proceed. A key that was saved
+    before the cookie attributes changed, or that has since been revoked, is
+    still present — checking only for presence asked the visitor to paste a key
+    they had already given, with no explanation. One cheap authenticated call
+    answers it, so the modal can tell "replace this key" apart from "this key
+    was rejected". */
+export async function checkPlatformKey(): Promise<
+  { ok: true } | { ok: false; reason: "missing" | "rejected" | "unreachable" }
+> {
+  const stored = await readStoredCredentials();
+  if (!stored) return { ok: false, reason: "missing" };
+  const baseUrl = process.env.HF_API_BASE_URL;
+  if (!baseUrl) return { ok: false, reason: "missing" };
+  try {
+    /* A status read for an id the platform has never issued: any 4xx means the
+       credential authenticated, a 401/403 means it did not. Nothing is created
+       and nothing is billed. */
+    await createPlatformClient({ ...stored, baseUrl }).status("ohf-key-check");
+    return { ok: true };
+  } catch (caught) {
+    if (caught instanceof PlatformError && (caught.status === 401 || caught.status === 403)) {
+      return { ok: false, reason: "rejected" };
+    }
+    /* Anything else — a timeout, a DNS failure, a 404 for an unknown request —
+       means the platform was reached or tried, not that the key is wrong. */
+    return caught instanceof PlatformError ? { ok: true } : { ok: false, reason: "unreachable" };
+  }
 }
 
 export async function submitGeneration(plane: GenerationPlane) {
