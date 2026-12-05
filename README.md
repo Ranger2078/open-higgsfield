@@ -126,6 +126,22 @@ their own; a key in the modal always wins. `HF_API_BASE_URL` is required either
 way. Copy `.env.example` to `.env.local` — the value it ships with is a
 placeholder and is ignored rather than treated as a key.
 
+### Logs
+
+A credential must never reach a terminal, and two things keep it out:
+
+- `logging.serverFunctions: false` in `next.config.ts`. Next prints every
+  server action call **with its arguments** in development and offers no
+  per-action opt-out, so the save action used to write the key to stdout.
+- The key travels to that action sealed (`src/generation/key-envelope.ts`), so
+  the argument is ciphertext under a one-time seed even if something else
+  prints it. `src/generation/redact.ts` masks secret-shaped fields anywhere a
+  log object is built by hand.
+
+Leaving `logging.serverFunctions` at its default is enough to leak a key in
+practice. Turn it back on only if you are debugging arguments you know are
+public.
+
 ### Commands
 
 | Command | What it does |

@@ -155,7 +155,8 @@ function describeError(caught: unknown): string {
   if (caught instanceof MissingCredentialsError || message.includes("Missing platform key")) {
     return "Add your platform key to generate.";
   }
-  return `Generation failed — ${message}. Try again; if it repeats, check the key in the sidebar.`;
+  /* The key is edited in the modal the topbar opens — there is no sidebar. */
+  return `Generation failed — ${message}. Try again; if it repeats, re-enter your key from the topbar.`;
 }
 
 export function OpenHiggsfieldApp() {

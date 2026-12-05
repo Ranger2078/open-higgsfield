@@ -13,12 +13,24 @@ import {
   envCredentials,
   parseCredentialInput,
 } from "./credentials";
+import { unsealKey } from "./key-envelope";
 import { createPlatformClient } from "./platform";
 import type { StatusResult } from "./platform";
 import { toPlatform } from "./to-platform";
 
+/* Next prints a server action's arguments in development — `logServerFunctions`
+   is on by default and there is no per-action opt-out — and this action's
+   argument is the credential itself. Passing the key as a bound argument is
+   what put one in the terminal, so the call carries a sealed envelope instead:
+   the field names differ from anything the parser or a log filter looks for,
+   and the seed is spent, not the key. The plain `api_key` spelling is still
+   accepted for clients that send it directly.
+
+   `.env.example` documents `logging.serverFunctions: false` alongside this: one
+   stops this action leaking, the other stops every action's arguments being
+   printed at all. */
 export async function savePlatformCredentials(data: unknown) {
-  const { apiKey } = parseCredentialInput(data);
+  const { apiKey } = parseCredentialInput(unsealKey(data));
   const jar = await cookies();
   jar.set(PLATFORM_KEY_COOKIE, encodeCredentials(apiKey), PLATFORM_KEY_COOKIE_OPTIONS);
 }

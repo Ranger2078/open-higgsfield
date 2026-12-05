@@ -1,4 +1,11 @@
 import { toAuthorizationHeader } from "./credentials";
+import { redactForLog } from "./redact";
+
+/* Diagnostics only, and only where someone can act on them: a production
+   server's log is not the place for a prompt and its media URLs. Neither line
+   carries the Authorization header, and the request line goes through the
+   redactor so a body that ever grows a signed URL does not land in a log. */
+const TRACE = process.env.NODE_ENV !== "production";
 
 const MODEL_ID = /^[a-z0-9][a-z0-9._/-]*$/i;
 
@@ -52,7 +59,7 @@ export function createPlatformClient(options: PlatformClientOptions) {
 
   async function send(method: "GET" | "POST", path: string, body?: Record<string, unknown>) {
     const url = `${baseUrl}${path}`;
-    console.info("[platform] request", { method, url, body: body ?? null });
+    if (TRACE) console.info("[platform] request", { method, url, body: redactForLog(body ?? null) });
     const response = await fetchImpl(url, {
       method,
       headers: {
@@ -63,7 +70,7 @@ export function createPlatformClient(options: PlatformClientOptions) {
     });
 
     const payload = await readJson(response);
-    console.info("[platform] response", { method, url, status: response.status, body: payload });
+    if (TRACE) console.info("[platform] response", { method, url, status: response.status, body: payload });
     if (!response.ok) throw new PlatformError(response.status, payload);
     return payload;
   }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { clearPlatformCredentials, savePlatformCredentials } from "@/generation/actions";
+import { sealKey } from "@/generation/key-envelope";
 
 import { CloseIcon } from "./icons";
 
@@ -33,7 +34,9 @@ export function KeyModal({
     setBusy(true);
     setError(null);
     try {
-      await savePlatformCredentials({ api_key: apiKey });
+      /* Sealed, not plain: Next prints an action's arguments in development,
+         and this argument is the key. See key-envelope.ts. */
+      await savePlatformCredentials(sealKey(apiKey));
       onSaved();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save the key");
