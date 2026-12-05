@@ -157,7 +157,7 @@ function describeError(caught: unknown): string {
   return `Generation failed — ${message}. Try again; if it repeats, check the key in the sidebar.`;
 }
 
-export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: string }) {
+export function OpenHiggsfieldApp() {
   const surface = useActive((state) => state.surface);
   const modelId = useActive((state) => state.model);
   const setModel = useActive((state) => state.setModel);
@@ -621,7 +621,7 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
   const busy = runs.length > 0 || history.some((record) => record.status === "running");
 
   return (
-    <div className={`ohf ${fontClassName}`} style={{ "--ohf-grain": GRAIN_URI } as React.CSSProperties}>
+    <div className="ohf" style={{ "--ohf-grain": GRAIN_URI } as React.CSSProperties}>
       <div className="ohf-shell">
         <main className="ohf-main">
           <Topbar
