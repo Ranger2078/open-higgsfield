@@ -41,6 +41,12 @@ export const useActive = create<ActiveState>()(
     {
       name: "openhiggsfield.active.v2",
       storage: browserStorage(),
+      /* Hydration is read, not replayed: the server renders the defaults, so the
+         client's first pass must render them too. Rehydrating at module load
+         would hand React a surface, model and batch the served HTML never had,
+         and the markup it cannot patch up is exactly the rail's. `Rehydrate`
+         below runs the read once the studio has mounted. */
+      skipHydration: true,
       partialize: (state) => ({ surface: state.surface, model: state.model, batch: state.batch }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;

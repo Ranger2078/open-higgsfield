@@ -21,6 +21,10 @@ function createMediaStore(name: string) {
       {
         name,
         storage: browserStorage(),
+        /* Attachments are the tallest thing the composer renders, so a saved
+           strip replayed during hydration would mismatch the server's markup
+           more visibly than anything else. Read after mount instead. */
+        skipHydration: true,
         partialize: (state) => ({
           items: state.items.filter((item) => !item.url.startsWith("blob:")),
         }),

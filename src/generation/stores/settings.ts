@@ -26,6 +26,14 @@ export const useSettings = create<SettingsState>()(
           };
         }),
     }),
-    { name: "openhiggsfield.settings.v1", storage: browserStorage(), partialize: (state) => ({ byModel: state.byModel }) },
+    {
+      /* Same bargain as the active store: the server serves defaults, so the
+         client's first paint does too, and the saved settings arrive after
+         mount. See rehydrateSavedState in the app shell. */
+      name: "openhiggsfield.settings.v1",
+      storage: browserStorage(),
+      skipHydration: true,
+      partialize: (state) => ({ byModel: state.byModel }),
+    },
   ),
 );

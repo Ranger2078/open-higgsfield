@@ -11,6 +11,7 @@ import type { GenerationStatus } from "@/generation/platform";
 import { POLL_DEADLINE_MS, stopWatching, watchRequest } from "@/generation/poll";
 import { useActive } from "@/generation/stores/active";
 import { useImagePrompt, useVideoPrompt } from "@/generation/stores/prompt";
+import { rehydrateSavedState } from "@/generation/stores/rehydrate";
 import { useSettings } from "@/generation/stores/settings";
 
 import { GRAIN_URI, artFor } from "./artwork";
@@ -198,6 +199,15 @@ export function OpenHiggsfieldApp() {
   useEffect(() => {
     setView((current) => (CROSS_VIEWS.has(current) ? current : surface));
   }, [surface]);
+
+  /* Every persisted store ships with `skipHydration`, so the served markup and
+     the client's first pass agree on the defaults. This is the other half: the
+     saved surface, model, drafts and attachments are read once, after mount,
+     as an ordinary state change React owns — never as a replay over markup it
+     did not write. */
+  useEffect(() => {
+    void rehydrateSavedState();
+  }, []);
 
   /* Read once on mount. A load that finishes after unmount must not mark the
      next mount hydrated, or the empty initial list is written over the store. */

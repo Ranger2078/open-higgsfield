@@ -15,7 +15,14 @@ function createPromptStore(name: string) {
         text: "",
         setText: (text) => set((state) => (state.text === text ? state : { text })),
       }),
-      { name, storage: browserStorage(), partialize: (state) => ({ text: state.text }) },
+      {
+        name,
+        storage: browserStorage(),
+        /* The server renders an empty field, so the first client pass must too.
+           The saved draft is read after mount — see rehydrateSavedState. */
+        skipHydration: true,
+        partialize: (state) => ({ text: state.text }),
+      },
     ),
   );
 }
